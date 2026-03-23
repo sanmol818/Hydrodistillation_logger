@@ -1,0 +1,32 @@
+import sys
+import queue
+from PyQt5.QtWidgets import QApplication
+
+from sensor_reader import SensorReader
+from logger_thread import LoggerThread
+from gui import DataLoggerGUI
+
+
+def main():
+
+    # queue shared by all threads
+    data_queue = queue.Queue()
+
+    # start sensor reader
+    sensor_thread = SensorReader(data_queue)
+    sensor_thread.start()
+
+    # start logger
+    logger_thread = LoggerThread(data_queue)
+    logger_thread.start()
+
+    # start GUI
+    app = QApplication(sys.argv)
+    gui = DataLoggerGUI(data_queue)
+    gui.show()
+
+    sys.exit(app.exec_())
+
+
+if __name__ == "__main__":
+    main()

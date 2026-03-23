@@ -1,0 +1,47 @@
+import threading
+import os
+import time
+
+
+class SensorReader(threading.Thread):
+
+    def __init__(self, data_queue):
+        super().__init__()
+        self.data_queue = data_queue
+        self.running = True
+
+    def read_sensor(self, device_folder):
+
+        device_file = device_folder + '/w1_slave'
+
+        with open(device_file, 'r') as f:
+            lines = f.readlines()
+
+        if lines[0].strip()[-3:] == 'YES':
+            equals_pos = lines[1].find('t=')
+
+            if equals_pos != -1:
+                temp_string = lines[1][equals_pos+2:]
+                temp_c = float(temp_string) / 1000.0
+                return temp_c
+
+        return None
+
+    def run(self):
+
+        base_dir = '/sys/bus/w1/devices/'
+
+        while self.running:
+
+            devices = [d for d in os.listdir(base_dir) if d.startswith('28-')]
+
+            for device in devices:
+
+                temp = self.read_sensor(base_dir + device)
+
+                if temp is not None:
+
+                    # send data to queue
+                    self.data_queue.put((device, temp, time.time()))
+
+            time.sleep(1)
